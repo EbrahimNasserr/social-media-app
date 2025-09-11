@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.signupSchema = exports.loginSchema = void 0;
+exports.verifyEmailSchema = exports.signupSchema = exports.loginSchema = void 0;
 const zod_1 = require("zod");
 const validation_middleware_1 = require("../../middleware/validation.middleware");
 exports.loginSchema = {
@@ -23,7 +23,8 @@ exports.loginSchema = {
 exports.signupSchema = {
     body: exports.loginSchema.body
         .safeExtend({
-        name: validation_middleware_1.generalFeilds.name,
+        firstName: validation_middleware_1.generalFeilds.firstName,
+        lastName: validation_middleware_1.generalFeilds.lastName,
         phone: validation_middleware_1.generalFeilds.phone,
     })
         .superRefine((data, ctx) => {
@@ -34,5 +35,11 @@ exports.signupSchema = {
                 path: ["confirmPassword"],
             });
         }
+    }),
+};
+exports.verifyEmailSchema = {
+    body: zod_1.z.object({
+        email: validation_middleware_1.generalFeilds.email,
+        otp: validation_middleware_1.generalFeilds.otp,
     }),
 };

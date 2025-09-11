@@ -22,7 +22,8 @@ export const loginSchema = {
 export const signupSchema = {
   body: loginSchema.body
     .safeExtend({
-      name: generalFeilds.name,
+      firstName: generalFeilds.firstName,
+      lastName: generalFeilds.lastName,
       phone: generalFeilds.phone,
     })
     .superRefine((data, ctx) => {
@@ -34,4 +35,11 @@ export const signupSchema = {
         });
       }
     }),
+};
+
+export const verifyEmailSchema = {
+  body: z.object({
+    email: generalFeilds.email,
+    otp: generalFeilds.otp,
+  }),
 };

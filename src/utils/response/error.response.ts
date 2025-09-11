@@ -25,6 +25,18 @@ export class BadRequestError extends ErrorResponse {
   }
 }
 
+export class ConflictError extends ErrorResponse {
+  constructor(message: string, cause?: unknown) {
+    super(message, 409, cause);
+  }
+}
+
+export class UnauthorizedError extends ErrorResponse {
+  constructor(message: string, cause?: unknown) {
+    super(message, 401, cause);
+  }
+}
+
 export const globalErrorHandler = (
   err: IError,
   req: Request,

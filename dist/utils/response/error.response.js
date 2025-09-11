@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.globalErrorHandler = exports.BadRequestError = exports.NotFoundError = exports.ErrorResponse = void 0;
+exports.globalErrorHandler = exports.UnauthorizedError = exports.ConflictError = exports.BadRequestError = exports.NotFoundError = exports.ErrorResponse = void 0;
 class ErrorResponse extends Error {
     statusCode;
     constructor(message, statusCode, cause) {
@@ -24,6 +24,18 @@ class BadRequestError extends ErrorResponse {
     }
 }
 exports.BadRequestError = BadRequestError;
+class ConflictError extends ErrorResponse {
+    constructor(message, cause) {
+        super(message, 409, cause);
+    }
+}
+exports.ConflictError = ConflictError;
+class UnauthorizedError extends ErrorResponse {
+    constructor(message, cause) {
+        super(message, 401, cause);
+    }
+}
+exports.UnauthorizedError = UnauthorizedError;
 const globalErrorHandler = (err, req, res, next) => {
     return res.status(err.statusCode || 500).json({
         message: err.message,

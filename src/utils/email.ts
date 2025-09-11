@@ -1,13 +1,11 @@
-import nodemailer from "nodemailer";
+import { createTransport, type Transporter, type SentMessageInfo } from "nodemailer";
 import { config } from "dotenv";
 import { resolve } from "node:path";
 
 config({ path: resolve("./config/.env.development") });
 
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true, // use SSL
+const transporter: Transporter = createTransport({
+  service: "gmail",
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_APP_PASSWORD,
@@ -30,7 +28,7 @@ export const sendEmail = async ({
   }
 
   try {
-    const info = await transporter.sendMail({
+    const info: SentMessageInfo = await transporter.sendMail({
       from: `"Social Media App" <${process.env.EMAIL_USER}>`,
       to,
       subject,

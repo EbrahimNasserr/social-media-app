@@ -1,22 +1,28 @@
 import { Request, Response } from "express";
 import UserModel from "../../DB/models/User.model";
-import { BadRequestError } from "../../utils/response/error.response";
+import { BadRequestError, NotFoundError } from "../../utils/response/error.response";
 import {
   comparePassword,
   hashPassword,
 } from "../../utils/security/hash.security";
 import { decrypt, encrypt } from "../../utils/security/crypto";
-import { generateAccessToken } from "../../utils/security/token";
+import { createLoginCredentials, generateAccessToken } from "../../utils/security/token";
 import { emailEmitter } from "../../utils/event/email.event";
+import { UserRepo } from "../../DB/repo/user.rebo";
+import { ConflictError } from "../../utils/response/error.response";
+import { ILogin, IVerifyEmail } from "./auth.dto";
+import { ISignup } from "./auth.dto";
+import { Secret } from "jsonwebtoken";
 
 class AuthService {
+  private userModel = new UserRepo(UserModel);
   constructor() {}
 
   signup = async (req: Request, res: Response): Promise<Response> => {
-    const { name, email, phone, password, confirmPassword } = req.body;
-    const findUser = await UserModel.findOne({ email });
+    const { firstName, lastName, email, phone, password }: ISignup = req.body;
+    const findUser = await this.userModel.findOne({ email });
     if (findUser) {
-      throw new BadRequestError("User already exists", {
+      throw new ConflictError("User already exists", {
         path: "email",
         message: "User already exists",
       });
@@ -28,31 +34,37 @@ class AuthService {
     );
     const otp = Math.floor(100000 + Math.random() * 900000);
     const hashedOtp = await hashPassword(otp.toString());
-    const user = await UserModel.create({
-      name,
-      email,
-      phone: encryptedPhone,
-      password: hashedPassword,
-      confirmPassword,
-      confirmEmailOtp: hashedOtp,
-      confirmEmailOtpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+    const user = await this.userModel.createUser({
+      data: [
+        {
+          firstName,
+          lastName,
+          email,
+          phone: encryptedPhone,
+          password: hashedPassword,
+          confirmEmailOtp: hashedOtp,
+          confirmEmailOtpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      ],
     });
     const accessToken = generateAccessToken(
       user._id,
-      process.env.JWT_ACCESS_SECRET_KEY as string,
-      "1h"
+      process.env.JWT_ACCESS_SECRET_KEY_USER as Secret,
+      "1h",
+      Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
     );
     const refreshToken = generateAccessToken(
       user._id,
-      process.env.JWT_REFRESH_SECRET_KEY as string,
-      "7d"
+      process.env.JWT_ACCESS_SECRET_KEY_USER as Secret,
+      "7d",
+      Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
     );
-    emailEmitter.emit("sendEmail", user.email, otp, user.name);
+    emailEmitter.emit("sendEmail", user.email, otp, user.username);
     return res.status(201).json({
       message: "User created successfully",
       user: {
         _id: user._id,
-        name: user.name,
+        username: user.username,
         email: user.email,
         phone: decrypt(
           user.phone as string,
@@ -65,10 +77,10 @@ class AuthService {
   };
 
   login = async (req: Request, res: Response): Promise<Response> => {
-    const { email, password } = req.body;
-    const user = await UserModel.findOne({ email });
+    const { email, password }: ILogin = req.body;
+    const user = await this.userModel.findOne({ email });
     if (!user) {
-      throw new BadRequestError("User not found", { path: "email" });
+      throw new NotFoundError("User not found", { path: "email" });
     }
     const isPasswordValid = await comparePassword(password, user.password);
     if (!isPasswordValid) {
@@ -77,21 +89,12 @@ class AuthService {
     if (!user.confirmEmail) {
       throw new BadRequestError("Email not verified", { path: "email" });
     }
-    const accessToken = generateAccessToken(
-      user._id,
-      process.env.JWT_ACCESS_SECRET_KEY as string,
-      "1h"
-    );
-    const refreshToken = generateAccessToken(
-      user._id,
-      process.env.JWT_REFRESH_SECRET_KEY as string,
-      "7d"
-    );
+    const { accessToken, refreshToken } = await createLoginCredentials(user._id, user.role);
     return res.status(200).json({
       message: "User logged in successfully",
       user: {
         _id: user._id,
-        name: user.name,
+        username: user.username,
         email: user.email,
         phone: decrypt(
           user.phone as string,
@@ -104,8 +107,8 @@ class AuthService {
   };
 
   verifyEmail = async (req: Request, res: Response): Promise<Response> => {
-    const { email, otp } = req.body;
-    const user = await UserModel.findOne({
+    const { email, otp }: IVerifyEmail = req.body;
+    const user: any = await this.userModel.findOne({
       email,
       confirmEmail: { $exists: false },
       confirmEmailOtp: { $exists: true },
@@ -126,7 +129,7 @@ class AuthService {
     ) {
       throw new BadRequestError("OTP expired", { path: "otp" });
     }
-    await UserModel.findByIdAndUpdate(user._id, {
+    await this.userModel.findByIdAndUpdate(user._id, {
       confirmEmail: new Date(),
       confirmEmailOtp: null,
       confirmEmailOtpExpiresAt: null,

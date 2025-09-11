@@ -31,8 +31,10 @@ const validationMiddleware = (schema) => {
 };
 exports.validationMiddleware = validationMiddleware;
 exports.generalFeilds = {
-    name: zod_1.default.string().min(3, { message: "Name must be at least 3 characters" }),
+    firstName: zod_1.default.string().min(3, { message: "First name must be at least 3 characters" }),
+    lastName: zod_1.default.string().min(3, { message: "Last name must be at least 3 characters" }),
     email: zod_1.default.string().email({ message: "Invalid email address" }),
+    otp: zod_1.default.string().min(6, { message: "OTP must be at least 6 characters" }),
     password: zod_1.default
         .string()
         .min(8, { message: "Password must be at least 8 characters" }),

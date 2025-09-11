@@ -11,6 +11,9 @@
     "module": "NodeNext",
     "target": "ESNext",
     "types": ["node"],
+    "paths": {
+      "*": ["./src/utils/types/*"]
+    },
     "esModuleInterop": true,
     // For nodejs:
     // "lib": ["esnext"],

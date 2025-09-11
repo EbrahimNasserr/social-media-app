@@ -1,12 +1,49 @@
 import mongoose from "mongoose";
+import { Types } from "mongoose";
 
-const userSchema = new mongoose.Schema(
+export enum GenderEnum {
+  male = "male",
+  female = "female",
+}
+
+export enum RoleEnum {
+  admin = "admin",
+  user = "user",
+}
+
+export interface IUser {
+  _id: Types.ObjectId;
+  firstName: string;
+  lastName: string;
+  username?: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  password: string;
+  confirmEmail?: Date;
+  confirmEmailOtp?: string;
+  resetPasswordOtp?: string;
+  changeCredentialsTime?: Date;
+  gender?: GenderEnum;
+  role?: RoleEnum;
+  createdAt: Date;
+  updatedAt?: Date;
+  confirmEmailOtpExpiresAt?: Date;
+}
+
+const userSchema = new mongoose.Schema<IUser>(
   {
-    name: {
+    firstName: {
       type: String,
       required: true,
-      minlength: [3, "Name must be at least 3 characters long"],
-      maxlength: [30, "Name must be at most 30 characters long"],
+      minlength: [3, "First name must be at least 3 characters long"],
+      maxlength: [30, "First name must be at most 30 characters long"],
+    },
+    lastName: {
+      type: String,
+      required: true,
+      minlength: [3, "Last name must be at least 3 characters long"],
+      maxlength: [30, "Last name must be at most 30 characters long"],
     },
     email: {
       type: String,
@@ -20,20 +57,13 @@ const userSchema = new mongoose.Schema(
       required: true,
       minlength: [11, "Phone must be at least 11 characters long"],
     },
+    address: {
+      type: String,
+    },
     password: {
       type: String,
       required: true,
       minlength: [8, "Password must be at least 8 characters long"],
-    },
-    confirmPassword: {
-      type: String,
-      required: true,
-      validate: {
-        validator: function (this: any, val: string) {
-          return val === this.password;
-        },
-        message: "Passwords do not match",
-      },
     },
     confirmEmail: {
       type: Date,
@@ -44,11 +74,34 @@ const userSchema = new mongoose.Schema(
     confirmEmailOtpExpiresAt: {
       type: Date,
     },
+    resetPasswordOtp: {
+      type: String,
+    },
+    changeCredentialsTime: {
+      type: Date,
+    },
+    gender: {
+      type: String,
+      enum: GenderEnum,
+      default: GenderEnum.male,
+    },
+    role: {
+      type: String,
+      enum: RoleEnum,
+      default: RoleEnum.user,
+    },
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
-const UserModel = mongoose.model("User", userSchema);
+userSchema.virtual("username").set(function (value: string) {
+ const [firstName, lastName] = value.split(" ");
+ this.set({firstName, lastName})
+}).get(function () {
+  return `${this.firstName} ${this.lastName}`;
+});
+
+const UserModel = mongoose.model<IUser>("User", userSchema);
 
 UserModel.syncIndexes();
 

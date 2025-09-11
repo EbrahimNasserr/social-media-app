@@ -8,6 +8,7 @@ import { config } from "dotenv";
 import { resolve } from "node:path";
 // Routes
 import authRouter from "./modules/auth/auth.controller";
+import userRouter from "./modules/user/user.controller";
 
 // Utils
 import { globalErrorHandler } from "./utils/response/error.response";
@@ -16,7 +17,7 @@ import { connectDB } from "./DB/connect.db";
 // Load environment variables
 config({ path: resolve("./config/.env.development") });
 
-const bootstrap = (): void => {
+const bootstrap = async (): Promise<void> => {
   // Initialize express app
   const app: Express = express();
   const port: number | string = process.env.PORT || 5000;
@@ -36,7 +37,7 @@ const bootstrap = (): void => {
   );
 
   // Connect to MongoDB
-  connectDB();
+  await connectDB();
 
   // Routes
   app.get("/", (req: Request, res: Response) => {
@@ -44,6 +45,7 @@ const bootstrap = (): void => {
   });
 
   app.use("/auth", authRouter);
+  app.use("/user", userRouter);
 
   //   invalid route
   app.use("{/*dummy}", (req: Request, res: Response) => {
