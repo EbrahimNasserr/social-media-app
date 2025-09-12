@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { ILogOut } from "./user.dto";
-import { LogOutFlagEnum } from "../../utils/security/token";
+import { createLoginCredentials, createRevokeToken, LogOutFlagEnum } from "../../utils/security/token";
 import { IUser } from "../../DB/models/User.model";
 import { UserRepo } from "../../DB/repo/user.rebo";
 import UserModel from "../../DB/models/User.model";
@@ -55,6 +55,18 @@ class UserService {
     return res
       .status(statusCode)
       .json({ message: "User logged out successfully" });
+  };
+
+  refreshToken = async (req: Request, res: Response): Promise<Response> => {
+    const credentials = await createLoginCredentials(req.decoded?.userId);
+    await createRevokeToken(req.decoded?.userId, req.decoded?.jwtid as string, req.decoded?.exp as number);
+    return res.status(200).json({
+      message: "Token refreshed successfully",
+      data: {
+        accessToken: credentials.accessToken,
+        refreshToken: credentials.refreshToken,
+      },
+    });
   };
 }
 

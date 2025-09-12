@@ -11,6 +11,11 @@ export enum RoleEnum {
   user = "user",
 }
 
+export enum ProviderEnum {
+  GOOGLE = "google",
+  SYSTEM = "system",
+}
+
 export interface IUser {
   _id: Types.ObjectId;
   firstName: string;
@@ -20,6 +25,7 @@ export interface IUser {
   phone?: string;
   address?: string;
   password: string;
+  picture?: string;
   confirmEmail?: Date;
   confirmEmailOtp?: string;
   resetPasswordOtp?: string;
@@ -29,6 +35,8 @@ export interface IUser {
   createdAt: Date;
   updatedAt?: Date;
   confirmEmailOtpExpiresAt?: Date;
+  provider?: ProviderEnum;
+  resetPasswordOtpExpiresAt?: Date;
 }
 
 const userSchema = new mongoose.Schema<IUser>(
@@ -62,8 +70,13 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     password: {
       type: String,
-      required: true,
+      required: function () {
+        return this.provider === ProviderEnum.GOOGLE ? false : true;
+      },
       minlength: [8, "Password must be at least 8 characters long"],
+    },
+    picture: {
+      type: String,
     },
     confirmEmail: {
       type: Date,
@@ -77,6 +90,9 @@ const userSchema = new mongoose.Schema<IUser>(
     resetPasswordOtp: {
       type: String,
     },
+    resetPasswordOtpExpiresAt: {
+      type: Date,
+    },
     changeCredentialsTime: {
       type: Date,
     },
@@ -89,6 +105,11 @@ const userSchema = new mongoose.Schema<IUser>(
       type: String,
       enum: RoleEnum,
       default: RoleEnum.user,
+    },
+    provider: {
+      type: String,
+      enum: ProviderEnum,
+      default: ProviderEnum.SYSTEM,
     },
   },
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }

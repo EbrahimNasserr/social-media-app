@@ -53,5 +53,16 @@ class UserService {
             .status(statusCode)
             .json({ message: "User logged out successfully" });
     };
+    refreshToken = async (req, res) => {
+        const credentials = await (0, token_1.createLoginCredentials)(req.decoded?.userId);
+        await (0, token_1.createRevokeToken)(req.decoded?.userId, req.decoded?.jwtid, req.decoded?.exp);
+        return res.status(200).json({
+            message: "Token refreshed successfully",
+            data: {
+                accessToken: credentials.accessToken,
+                refreshToken: credentials.refreshToken,
+            },
+        });
+    };
 }
 exports.default = new UserService();

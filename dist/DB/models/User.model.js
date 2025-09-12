@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.RoleEnum = exports.GenderEnum = void 0;
+exports.ProviderEnum = exports.RoleEnum = exports.GenderEnum = void 0;
 const mongoose_1 = __importDefault(require("mongoose"));
 var GenderEnum;
 (function (GenderEnum) {
@@ -15,6 +15,11 @@ var RoleEnum;
     RoleEnum["admin"] = "admin";
     RoleEnum["user"] = "user";
 })(RoleEnum || (exports.RoleEnum = RoleEnum = {}));
+var ProviderEnum;
+(function (ProviderEnum) {
+    ProviderEnum["GOOGLE"] = "google";
+    ProviderEnum["SYSTEM"] = "system";
+})(ProviderEnum || (exports.ProviderEnum = ProviderEnum = {}));
 const userSchema = new mongoose_1.default.Schema({
     firstName: {
         type: String,
@@ -45,8 +50,13 @@ const userSchema = new mongoose_1.default.Schema({
     },
     password: {
         type: String,
-        required: true,
+        required: function () {
+            return this.provider === ProviderEnum.GOOGLE ? false : true;
+        },
         minlength: [8, "Password must be at least 8 characters long"],
+    },
+    picture: {
+        type: String,
     },
     confirmEmail: {
         type: Date,
@@ -60,6 +70,9 @@ const userSchema = new mongoose_1.default.Schema({
     resetPasswordOtp: {
         type: String,
     },
+    resetPasswordOtpExpiresAt: {
+        type: Date,
+    },
     changeCredentialsTime: {
         type: Date,
     },
@@ -72,6 +85,11 @@ const userSchema = new mongoose_1.default.Schema({
         type: String,
         enum: RoleEnum,
         default: RoleEnum.user,
+    },
+    provider: {
+        type: String,
+        enum: ProviderEnum,
+        default: ProviderEnum.SYSTEM,
     },
 }, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } });
 userSchema.virtual("username").set(function (value) {

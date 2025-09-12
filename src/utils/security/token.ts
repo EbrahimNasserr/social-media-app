@@ -2,6 +2,8 @@ import { Secret, sign, SignOptions, verify } from "jsonwebtoken";
 import UserModel, { IUser, RoleEnum } from "../../DB/models/User.model";
 import { UnauthorizedError } from "../response/error.response";
 import { UserRepo } from "../../DB/repo/user.rebo";
+import TokenModel from "../../DB/models/Token.model";
+import { TokenRepo } from "../../DB/repo/token.repo";
 
 export enum SignatureLevelEnum {
   Bearer = "Bearer",
@@ -100,6 +102,16 @@ const decodedToken = async ({authorization}: {authorization: string} , tokenType
     throw new UnauthorizedError("User not found");
   }
   return {user , decoded};
+}
+
+export const createRevokeToken = async (userId: string | any, jwtid: string, expiresIn: number): Promise<void> => {
+  const tokenModel = new TokenRepo(TokenModel);
+ const [result] = await tokenModel.create({ data: [{ userId, jti: jwtid, expiresIn }] }) as any;
+ if (!result) {
+  throw new UnauthorizedError("Failed to create revoke token");
+ }
+ return result;
+
 }
 
 export { generateAccessToken, verifyToken, detectSignatureLevel, getSignatureLevel, createLoginCredentials, decodedToken };

@@ -32,12 +32,17 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.decodedToken = exports.createLoginCredentials = exports.getSignatureLevel = exports.detectSignatureLevel = exports.verifyToken = exports.generateAccessToken = exports.LogOutFlagEnum = exports.TokenTypeEnum = exports.SignatureLevelEnum = void 0;
+exports.decodedToken = exports.createLoginCredentials = exports.getSignatureLevel = exports.detectSignatureLevel = exports.verifyToken = exports.generateAccessToken = exports.createRevokeToken = exports.LogOutFlagEnum = exports.TokenTypeEnum = exports.SignatureLevelEnum = void 0;
 const jsonwebtoken_1 = require("jsonwebtoken");
 const User_model_1 = __importStar(require("../../DB/models/User.model"));
 const error_response_1 = require("../response/error.response");
 const user_rebo_1 = require("../../DB/repo/user.rebo");
+const Token_model_1 = __importDefault(require("../../DB/models/Token.model"));
+const token_repo_1 = require("../../DB/repo/token.repo");
 var SignatureLevelEnum;
 (function (SignatureLevelEnum) {
     SignatureLevelEnum["Bearer"] = "Bearer";
@@ -126,3 +131,12 @@ const decodedToken = async ({ authorization }, tokenType = TokenTypeEnum.Access)
     return { user, decoded };
 };
 exports.decodedToken = decodedToken;
+const createRevokeToken = async (userId, jwtid, expiresIn) => {
+    const tokenModel = new token_repo_1.TokenRepo(Token_model_1.default);
+    const [result] = await tokenModel.create({ data: [{ userId, jti: jwtid, expiresIn }] });
+    if (!result) {
+        throw new error_response_1.UnauthorizedError("Failed to create revoke token");
+    }
+    return result;
+};
+exports.createRevokeToken = createRevokeToken;
